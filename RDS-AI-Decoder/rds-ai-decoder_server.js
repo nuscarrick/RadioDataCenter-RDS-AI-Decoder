@@ -18,7 +18,14 @@ const path       = require('path');
 const WebSocket  = require('ws');
 const pluginsApi = require('../../server/plugins_api');
 const { logInfo, logWarn, logError } = require('../../server/console');
-const { internalHeaders } = require('../../server/helpers/internalAuth');
+// Start-up secret for the internal /data_plugins socket. Only the FMSCAN core
+// (turkiye-commercial-1.0) has this helper; other cores don't check the secret.
+let internalHeaders = () => ({});
+try {
+    ({ internalHeaders } = require('../../server/helpers/internalAuth'));
+} catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
+}
 
 const pluginConfig = {
     name:         'RDS AI Decoder',
