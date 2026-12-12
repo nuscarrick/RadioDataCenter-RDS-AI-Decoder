@@ -18,7 +18,6 @@
       "rdsFollowActive": "RDS Takibi açık - web sunucusunu AI besliyor",
       "rdsFollowInactive": "RDS Takibi kapalı - yerel çözümleyici aktif",
       "connectionStatus": "Bağlantı durumu",
-      "openManual": "RDS AI Çözümleyici Kullanım Kılavuzunu Aç",
       "STATISTICS": "İSTATİSTİKLER",
       "piCode": "PI Kodu",
       "status": "Durum",
@@ -40,7 +39,10 @@
       "fmdxOrgConfirmed": "onaylandı (altın)",
       "fmdxOrgSeed": "başlangıç verisi (kehribar)",
       "rawVerified": "ham veriyle doğrulandı (2× hata≤1, aynı karakter)",
-      "connectionFailed": "RDS AI Çözümleyici bağlantısı başarısız oldu."
+      "connectionFailed": "RDS AI Çözümleyici bağlantısı başarısız oldu.",
+      "lockReasonReference": "istasyon veritabanıyla eşleşme %{pct}",
+      "lockReasonMemory": "AI hafızasında doğrulandı",
+      "lockReasonRaw": "ham RDS tamamen doğrulandı"
     }
   }
 }

@@ -1185,7 +1185,7 @@ function checkAndLockPS(pi) {
 
         if (!newPS && refMatchIsGood) {
             newPS = buildHybridPS(bestVariant);
-            lockReason = `FMDX match ${Math.round(bestScore * 100)}%`;
+            lockReason = `Reference match ${Math.round(bestScore * 100)}%`;
         }
 
         // ── Bug 2 fix: psVerifiedRaw auch bei refMatchIsGood setzen ──

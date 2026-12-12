@@ -18,7 +18,6 @@
       "rdsFollowActive": "RDS Follow active - AI feeds the web server",
       "rdsFollowInactive": "RDS Follow inactive - native decoder active",
       "connectionStatus": "Connection status",
-      "openManual": "Open RDS AI Decoder Manual",
       "STATISTICS": "STATISTICS",
       "piCode": "PI Code",
       "status": "Status",
@@ -40,7 +39,10 @@
       "fmdxOrgConfirmed": "confirmed (gold)",
       "fmdxOrgSeed": "seed (amber)",
       "rawVerified": "raw-verified (2× err≤1, same char)",
-      "connectionFailed": "Connection to RDS AI Decoder failed."
+      "connectionFailed": "Connection to RDS AI Decoder failed.",
+      "lockReasonReference": "station database match {pct}%",
+      "lockReasonMemory": "verified in AI memory",
+      "lockReasonRaw": "raw RDS fully verified"
     }
   }
 }

@@ -12,7 +12,6 @@
 
     const pluginVersion         = '1.0';
     const pluginName            = t('plugin.rdsAiDecoder');
-    const pluginManualUrl       = 'https://highpoint.fmdx.org/manuals/RDS-AI-Decoder-Documentation-v2.2a.html';
 
     if (typeof sendToast !== 'function') {
         window.sendToast = function(cls, src, txt) {
@@ -742,13 +741,22 @@
             `bigram:${bigN}  🌐:${refM}  🔶:${refS}  ✅:${vN}`);
     }
 
+    // The server sends the lock reason in English; shown in the page language.
+    function lockReasonText(reason) {
+        const ref = /^Reference match (\d+)%$/.exec(reason);
+        if (ref) return t('plugin.rdsAiDecoderPlugin.lockReasonReference').replace('{pct}', ref[1]);
+        if (reason === 'DB verified string') return t('plugin.rdsAiDecoderPlugin.lockReasonMemory');
+        if (reason === 'Raw RDS fully verified') return t('plugin.rdsAiDecoderPlugin.lockReasonRaw');
+        return reason;
+    }
+
     // ── Render Provisional → Locked status ────────────────────
     function renderStatus() {
         const el = document.getElementById('rdsm-status');
         if (!el) return;
 
         if (st.psLocked) {
-            const reason = st.psLockReason ? ` - ${st.psLockReason}` : '';
+            const reason = st.psLockReason ? ` - ${lockReasonText(st.psLockReason)}` : '';
             el.innerHTML = `
                 <span class="rf on" style="background:#1b3b2a;color:#44ff88;border:1px solid #44ff88;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.LOCKED')}</span>
                 <span style="color:#777;font-size:11px;">${reason}</span>`;
@@ -905,9 +913,6 @@
         #rdsm-close{background:none;border:none;color:#fff;font-size:16px;cursor:pointer;
             opacity:.8;font-family:"Titillium Web",Calibri,sans-serif;}
         #rdsm-close:hover{opacity:1;}
-        #rdsm-manual-link{background:none;border:none;color:#fff;font-size:16px;cursor:pointer;
-            opacity:.8;font-family:"Titillium Web",Calibri,sans-serif;}
-        #rdsm-manual-link:hover{opacity:1;}
         #rdsm-body{padding:11px 14px;}
         .rr{display:flex;align-items:center;margin-bottom:8px;gap:8px;}
         .rl{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
@@ -1022,10 +1027,6 @@
             <span class="rdsm-ht">${pluginName}</span>
             <span style="display:flex;align-items:center;gap:5px">
               <span id="rdsm-dot" title="${t('plugin.rdsAiDecoderPlugin.connectionStatus')}"></span>
-              <a id="rdsm-manual-link"
-                href="${pluginManualUrl}"
-                target="_blank"
-                title="${t('plugin.rdsAiDecoderPlugin.openManual')}">?</a>
               <button id="rdsm-close">✕</button>
             </span>
           </div>
@@ -1161,7 +1162,7 @@
     function makeDrag(el, h) {
         let sx, sy, sl, st2, dr = false;
         h.addEventListener('mousedown', e => {
-            if (e.target.id === 'rdsm-close' || e.target.id === 'rdsm-manual-link') return;
+            if (e.target.id === 'rdsm-close') return;
             dr = true; el.classList.add('drag');
             sx = e.clientX; sy = e.clientY;
             const r = el.getBoundingClientRect(); sl = r.left; st2 = r.top;
