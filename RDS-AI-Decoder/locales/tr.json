@@ -3,6 +3,7 @@
     "rdsAiDecoder": "RDS AI Çözümleyici",
     "rdsDecoder": "RDS Çözümleyici",
     "rdsAiDecoderPlugin": {
+      "frequency": "Frekans",
       "extendedCountryCode": "Genişletilmiş Ülke Kodu",
       "alternateFrequencies": "Alternatif Frekanslar",
       "afReceived": "AF alındı",

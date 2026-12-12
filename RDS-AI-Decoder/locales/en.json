@@ -3,6 +3,7 @@
     "rdsAiDecoder": "RDS AI Decoder",
     "rdsDecoder": "RDS Decoder",
     "rdsAiDecoderPlugin": {
+      "frequency": "Freq",
       "extendedCountryCode": "Extended Country Code",
       "alternateFrequencies": "Alternate Frequencies",
       "afReceived": "AF received",

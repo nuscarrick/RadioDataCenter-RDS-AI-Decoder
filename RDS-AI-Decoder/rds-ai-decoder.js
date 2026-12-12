@@ -1032,7 +1032,7 @@
           </div>
           <div id="rdsm-body">
             <div class="rr">
-              <span class="rl">Freq</span>
+              <span class="rl">${t('plugin.rdsAiDecoderPlugin.frequency')}</span>
               <span class="rv">
                 <span id="rdsm-freq">-</span>
                 <span id="rdsm-stats-btn"><span id="rdsm-stats-arrow">▶</span> ${t('plugin.rdsAiDecoderPlugin.statistics')}</span>
