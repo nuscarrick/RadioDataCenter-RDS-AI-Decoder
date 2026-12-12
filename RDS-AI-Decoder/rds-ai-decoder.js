@@ -758,7 +758,7 @@
         if (st.psLocked) {
             const reason = st.psLockReason ? ` - ${lockReasonText(st.psLockReason)}` : '';
             el.innerHTML = `
-                <span class="rf on" style="background:#1b3b2a;color:#44ff88;border:1px solid #44ff88;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.LOCKED')}</span>
+                <span class="rf on" style="background:#1b3b2a;color:#44ff88;border:1px solid #44ff88;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.locked')}</span>
                 <span style="color:#777;font-size:11px;">${reason}</span>`;
             return;
         }
@@ -767,11 +767,11 @@
         if (st.psProvisional && confPct >= 55) {
             const stableS = (st.psStableMs || 0) / 1000;
             el.innerHTML = `
-                <span class="rf on" style="background:#2a2331;color:#c8a020;border:1px solid #c8a020;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.PROVISIONAL')}</span>
+                <span class="rf on" style="background:#2a2331;color:#c8a020;border:1px solid #c8a020;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.provisional')}</span>
                 <span style="color:#888;font-size:11px;">${confPct}% · ${t('plugin.rdsAiDecoderPlugin.stable')} ${stableS.toFixed(1)}s</span>`;
         } else {
             el.innerHTML = `
-                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.WAIT')}</span>
+                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.wait')}</span>
                 <span style="color:#555;font-size:11px;">${t('plugin.rdsAiDecoderPlugin.collecting')}…</span>`;
         }
     }
@@ -1035,7 +1035,7 @@
               <span class="rl">Freq</span>
               <span class="rv">
                 <span id="rdsm-freq">-</span>
-                <span id="rdsm-stats-btn"><span id="rdsm-stats-arrow">▶</span> ${t('plugin.rdsAiDecoderPlugin.STATISTICS')}</span>
+                <span id="rdsm-stats-btn"><span id="rdsm-stats-arrow">▶</span> ${t('plugin.rdsAiDecoderPlugin.statistics')}</span>
               </span>
             </div>
             <div class="rr">
@@ -1045,7 +1045,7 @@
             <div class="rr">
               <span class="rl">${t('plugin.rdsAiDecoderPlugin.status')}</span>
               <span class="rv" id="rdsm-status">
-                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.WAIT')}</span>
+                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.wait')}</span>
                 <span style="color:#555;font-size:11px;">${t('plugin.rdsAiDecoderPlugin.collecting')}…</span>
               </span>
             </div>
@@ -1118,7 +1118,7 @@
           </div>
         </div>
         <div id="rdsm-stats-pan">
-            <div class="ai-stats-title">${t('plugin.rdsAiDecoderPlugin.STATISTICS')}</div>
+            <div class="ai-stats-title">${t('plugin.rdsAiDecoderPlugin.statistics')}</div>
             <div class="ai-stats-r">${t('plugin.rdsAiDecoderPlugin.aiConnection')}: <span id="ai-active">⏳</span></div>
             <div class="ai-stats-r">${t('plugin.rdsAiDecoderPlugin.currentPI')}: <span id="ai-cur-pi">-</span></div>
             <div class="ai-stats-r">${t('plugin.rdsAiDecoderPlugin.psType')}: <span id="ai-dynamic">-</span></div>
