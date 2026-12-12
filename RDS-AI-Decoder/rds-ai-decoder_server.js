@@ -18,6 +18,7 @@ const path       = require('path');
 const WebSocket  = require('ws');
 const pluginsApi = require('../../server/plugins_api');
 const { logInfo, logWarn, logError } = require('../../server/console');
+const { internalHeaders } = require('../../server/helpers/internalAuth');
 
 const pluginConfig = {
     name:         'RDS AI Decoder',
@@ -156,7 +157,7 @@ function startGpsWsListener() {
             try { gpsWsClient.removeAllListeners(); gpsWsClient.terminate(); } catch(e) {}
             gpsWsClient = null;
         }
-        const ws = new WebSocket(wsUrl);
+        const ws = new WebSocket(wsUrl, { headers: internalHeaders('rds-ai-decoder') });
         gpsWsClient = ws;
         ws.on('open', () => { gpsWsConnected = true; });
         ws.on('message', (raw) => {
@@ -1292,9 +1293,11 @@ let txUpdateTimer = null;
 function scheduleDataHandlerUpdate(pi) {
     if (!dataHandler || rdsFollowMode || !piConfirmed || psLocked) return;
     if (txUpdateTimer) clearTimeout(txUpdateTimer);
+    const scheduledFreq = currentState.freq;
     txUpdateTimer = setTimeout(() => {
         txUpdateTimer = null;
-        if (!piConfirmed) return;
+        if (!piConfirmed || currentState.freq !== scheduledFreq ||
+            dataHandler.dataToSend.freq !== scheduledFreq) return;
         const entry = db[pi];
         if (!entry) return;
         if (pi && pi !== '?' && pi !== '----') {
@@ -1345,11 +1348,6 @@ function clearRDSInDataHandler() {
     piConfirmCount = 0; piConfirmed = false; piPendingBroadcast = false;
     currentState.lastPrediction = null;
 	
-	if (currentState.freq) {
-        const freqFmt = parseFloat(currentState.freq).toFixed(3);
-        dataHandler.dataToSend.freq  = freqFmt;
-        dataHandler.initialData.freq = freqFmt;
-    }
 }
 
 function applyAFToDataHandler() {
@@ -1362,7 +1360,8 @@ function applyAFToDataHandler() {
 }
 
 function applyFollowToDataHandler() {
-    if (!dataHandler || !rdsFollowMode || !piConfirmed) return;
+    if (!dataHandler || !rdsFollowMode || !piConfirmed ||
+        dataHandler.dataToSend.freq !== currentState.freq) return;
     const pi    = currentState.pi;
     const entry = (!isSpecialPI(pi) && pi) ? db[pi] : null;
     const ref   = findRefEntry(pi);
@@ -2118,14 +2117,19 @@ function stripRDSLines(data) { // eslint-disable-line no-unused-vars
     return data.split('\n').filter(l => !l.startsWith('R')).join('\n');
 }
 
-function interceptLines(data) {
+function interceptLines(data, rdsWss) {
     for (const line of data.split('\n')) {
         const l = line.trim();
         if (l.startsWith('P') && l.length >= 5) {
             legacyPiCache = l.slice(1).trim();
         } else if (l.startsWith('T') && l.length >= 2) {
             const freq = (parseFloat(l.slice(1)) / 1000).toFixed(3);
+            if (freq === 'NaN') continue;
             if (freq !== currentState.freq) {
+                // The plugin intercepts T before core handleData sees it. Clear the
+                // native parser and shared RDS state before the new frequency is
+                // adopted, including when the core later treats T as an ACK.
+                dataHandler?.transitionFrequency(freq, rdsWss);
                 currentState.freq  = freq;
                 currentFreq        = freq;
                 currentState.pi    = null;
@@ -2148,6 +2152,7 @@ function interceptLines(data) {
                 currentState.freqRefs = getFreqRefs(freq);
                 currentState.lastPrediction = null;
                 if (_aiTimer) { clearTimeout(_aiTimer); _aiTimer = null; }
+                if (txUpdateTimer) { clearTimeout(txUpdateTimer); txUpdateTimer = null; }
                 legacyPiCache = null;
                 clearRDSInDataHandler();
 
@@ -2194,7 +2199,7 @@ function hookDataHandler(dh) {
     dh.handleData = function(wss, receivedData, rdsWss) {
         if (!pluginsMainWss && wss) pluginsMainWss = wss;
 
-        interceptLines(receivedData);
+        interceptLines(receivedData, rdsWss);
 
         if (aiExclusiveMode) return;
 
