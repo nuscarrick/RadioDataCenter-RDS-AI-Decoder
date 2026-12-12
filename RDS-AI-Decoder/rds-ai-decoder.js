@@ -1,16 +1,16 @@
-///////////////////////////////////////////////////////////////
-//                                                           //
-//  RDS AI DECODER CLIENT PLUGIN FOR FM-DX-WEBSERVER (V2.2a) //
-//                                                           //
-//  by Highpoint                last update: 2026-04-01      //
-//                                                           //
-//  https://github.com/Highpoint2000/RDS-AI-Decoder          //
-//                                                           //
-///////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////
+//  RDS AI DECODER CLIENT PLUGIN FOR FM-DX-WEBSERVER (V1.1)       //
+//                                                                //
+//  Author: RadioDataCenter                                       //
+//  https://github.com/nuscarrick/RadioDataCenter-RDS-AI-Decoder  //
+//                                                                //
+//  Based on RDS AI Decoder V2.2a by Highpoint (GPL-3.0),         //
+//  https://github.com/Highpoint2000/RDS-AI-Decoder               //
+////////////////////////////////////////////////////////////////////
 
 (() => {
 
-    const pluginVersion         = '1.0';
+    const pluginVersion         = '1.1';
     const pluginName            = t('plugin.rdsAiDecoder');
 
     if (typeof sendToast !== 'function') {
