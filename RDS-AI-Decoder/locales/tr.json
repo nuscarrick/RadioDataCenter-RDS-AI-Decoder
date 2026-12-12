@@ -3,7 +3,6 @@
     "rdsAiDecoder": "RDS AI Çözümleyici",
     "rdsDecoder": "RDS Çözümleyici",
     "rdsAiDecoderPlugin": {
-      "loggedInAsAdministrator": "Yönetici olarak oturum açtınız.",
       "extendedCountryCode": "Genişletilmiş Ülke Kodu",
       "alternateFrequencies": "Alternatif Frekanslar",
       "afReceived": "AF alındı",
@@ -16,7 +15,6 @@
       "WAIT": "BEKLEMEDE",
       "stable": "kararlı",
       "collecting": "toplanıyor",
-      "adminLoginRequired": "RDS Takibi'ni açıp kapatmak için yönetici girişi gerekli",
       "rdsFollowActive": "RDS Takibi açık - web sunucusunu AI besliyor",
       "rdsFollowInactive": "RDS Takibi kapalı - yerel çözümleyici aktif",
       "connectionStatus": "Bağlantı durumu",

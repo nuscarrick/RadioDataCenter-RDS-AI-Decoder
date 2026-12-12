@@ -836,25 +836,12 @@ function loadDB() {
             const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
             if (!raw._meta || raw._meta.dbVersion !== DB_VERSION) {
                 logInfo(`[${PLUGIN_NAME}] Old DB structure – one-time wipe for schema update`);
-                let preservedFollowMode = false;
-                if (raw._meta && typeof raw._meta.rdsFollowMode === 'boolean')
-                    preservedFollowMode = raw._meta.rdsFollowMode;
-                rdsFollowMode     = preservedFollowMode;
-                nativeRDSDisabled = preservedFollowMode;
-                if (preservedFollowMode)
-                    logInfo(`[${PLUGIN_NAME}] RDS Follow state preserved across wipe: ON`);
-                db = { _meta: { rdsFollowMode: preservedFollowMode, dbVersion: DB_VERSION } };
+                db = { _meta: { rdsFollowMode: false, dbVersion: DB_VERSION } };
                 dbDirty = true;
                 saveDB();
                 return;
             }
-            if (raw._meta && typeof raw._meta === 'object') {
-                if (typeof raw._meta.rdsFollowMode === 'boolean') {
-                    rdsFollowMode     = raw._meta.rdsFollowMode;
-                    nativeRDSDisabled = rdsFollowMode;
-                    logInfo(`[${PLUGIN_NAME}] RDS Follow restored: ${rdsFollowMode ? 'ON' : 'OFF'}`);
-                }
-            }
+            // RDS Follow is a per-session listener setting (like cEQ/iMS): every start begins with it off.
             for (const [pi, entry] of Object.entries(raw)) {
                 if (pi === '_meta') continue;
                 if (isSpecialPI(pi)) { delete raw[pi]; continue; }
@@ -904,7 +891,7 @@ function saveDB() {
         const expireMs      = STATION_EXPIRE_DAYS * 86400000;
         const quickExpireMs = QUICK_EXPIRE_DAYS   * 86400000;
         const toSave        = {};
-        toSave._meta = { rdsFollowMode, savedAt: now, dbVersion: DB_VERSION };
+        toSave._meta = { rdsFollowMode: false, savedAt: now, dbVersion: DB_VERSION };
         for (const [pi, entry] of Object.entries(db)) {
             if (pi === '_meta') continue;
             if (isSpecialPI(pi)) continue;
@@ -2265,17 +2252,32 @@ function handlePluginMessage(ws, raw) {
         return;
     }
     if (msg.type === 'rdsm_set_rds_follow') {
-        const next = !!msg.enabled;
-        if (next !== rdsFollowMode) {
-            rdsFollowMode     = next;
-            nativeRDSDisabled = next;
-            dbDirty = true;
-            logInfo(`[${PLUGIN_NAME}] RDS Follow ${next ? 'ENABLED' : 'DISABLED'}`);
-            if (!next) clearRDSInDataHandler();
-            else if (piConfirmed) applyFollowToDataHandler();
-        }
-        broadcast({ type: 'rdsm_rds_follow_state', enabled: rdsFollowMode });
+        setRdsFollow(!!msg.enabled, ws);
         return;
+    }
+}
+
+// RDS Follow is a listener setting for one session, like cEQ/iMS: any listener can switch it, and it
+// goes back to off when the socket of the listener who switched it on closes (page reload, tab closed,
+// session time over) or when the server starts. It is not stored in the AI memory file.
+let rdsFollowOwner = null;
+
+function setRdsFollow(next, ownerWs) {
+    if (next !== rdsFollowMode) {
+        rdsFollowMode     = next;
+        nativeRDSDisabled = next;
+        logInfo(`[${PLUGIN_NAME}] RDS Follow ${next ? 'ENABLED' : 'DISABLED'}`);
+        if (!next) clearRDSInDataHandler();
+        else if (piConfirmed) applyFollowToDataHandler();
+    }
+    rdsFollowOwner = next ? ownerWs || null : null;
+    broadcast({ type: 'rdsm_rds_follow_state', enabled: rdsFollowMode });
+}
+
+function onPluginSocketClosed(ws) {
+    if (rdsFollowMode && rdsFollowOwner === ws) {
+        logInfo(`[${PLUGIN_NAME}] RDS Follow back to off: the listener who switched it on left`);
+        setRdsFollow(false, null);
     }
 }
 
@@ -2321,6 +2323,7 @@ function init() {
     if (pluginsWss) {
         pluginsWss.on('connection', (ws) => {
             ws.on('message', (raw) => handlePluginMessage(ws, raw));
+            ws.on('close', () => onPluginSocketClosed(ws));
         });
     }
 

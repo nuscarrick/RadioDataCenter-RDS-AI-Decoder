@@ -3,7 +3,6 @@
     "rdsAiDecoder": "RDS AI Decoder",
     "rdsDecoder": "RDS Decoder",
     "rdsAiDecoderPlugin": {
-      "loggedInAsAdministrator": "You are logged in as an administrator.",
       "extendedCountryCode": "Extended Country Code",
       "alternateFrequencies": "Alternate Frequencies",
       "afReceived": "AF received",
@@ -16,7 +15,6 @@
       "WAIT": "WAIT",
       "stable": "stable",
       "collecting": "collecting",
-      "adminLoginRequired": "Administrator login required to toggle RDS Follow",
       "rdsFollowActive": "RDS Follow active - AI feeds the web server",
       "rdsFollowInactive": "RDS Follow inactive - native decoder active",
       "connectionStatus": "Connection status",

@@ -811,13 +811,10 @@
         const panelBtn = document.getElementById('rdsm-follow-btn');
         if (panelBtn) {
             panelBtn.classList.toggle('on', st.rdsFollow);
-            panelBtn.title = !isAdmin
-                ? t('plugin.rdsAiDecoderPlugin.adminLoginRequired')
-                : st.rdsFollow
-                    ? t('plugin.rdsAiDecoderPlugin.rdsFollowActive')
-                    : t('plugin.rdsAiDecoderPlugin.rdsFollowInactive');
-            panelBtn.style.opacity = isAdmin ? '' : '0.5';
-            panelBtn.style.cursor  = isAdmin ? 'pointer' : 'not-allowed';
+            panelBtn.title = st.rdsFollow
+                ? t('plugin.rdsAiDecoderPlugin.rdsFollowActive')
+                : t('plugin.rdsAiDecoderPlugin.rdsFollowInactive');
+            panelBtn.style.cursor  = 'pointer';
         }
         const navBtn = document.getElementById('rdsm-btn');
         if (navBtn) {
@@ -827,11 +824,8 @@
     }
 
     function toggleRdsFollow() {
-        checkAdminMode();
-        if (!isAdmin) {
-            sendToast('warning', pluginName, t('plugin.rdsAiDecoderPlugin.adminLoginRequired'));
-            return;
-        }
+        // A listener setting for this session (like cEQ/iMS): the server switches it back off
+        // when this page's socket closes.
         const next = !st.rdsFollow;
         if (ws && ws.readyState === WebSocket.OPEN)
             ws.send(JSON.stringify({ type:'rdsm_set_rds_follow', enabled:next }));
@@ -1296,14 +1290,6 @@
         if (e) { e.style.background = ok ? '#44ff88' : '#ff4444'; e.className = ok ? 'ok' : ''; }
     };
     const setFlag = (id, on) => { const e = document.getElementById(id); if (e) e.className = 'rf' + (on ? ' on' : ''); };
-
-    // ── Admin detection ───────────────────────────────────────
-    let isAdmin = false;
-    function checkAdminMode() {
-        const bodyText = document.body.textContent || document.body.innerText;
-        isAdmin = bodyText.includes(t('plugin.rdsAiDecoderPlugin.loggedInAsAdministrator'));
-    }
-    checkAdminMode();
 
     // ── Entry point ───────────────────────────────────────────
     function init() {
