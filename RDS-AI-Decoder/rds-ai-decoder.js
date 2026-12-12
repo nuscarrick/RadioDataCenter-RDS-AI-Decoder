@@ -12,10 +12,6 @@
 
     const pluginVersion         = '1.0';
     const pluginName            = t('plugin.rdsAiDecoder');
-    const pluginHomepageUrl     = 'https://github.com/nuscarrick/RadioDataCenter-RDS-AI-Decoder/releases';
-    const pluginUpdateUrl       = 'https://raw.githubusercontent.com/nuscarrick/RadioDataCenter-RDS-AI-Decoder/main/RDS-AI-Decoder/rds-ai-decoder.js';
-    const pluginSetupOnlyNotify = false;
-    const CHECK_FOR_UPDATES     = false;
     const pluginManualUrl       = 'https://highpoint.fmdx.org/manuals/RDS-AI-Decoder-Documentation-v2.2a.html';
 
     if (typeof sendToast !== 'function') {
@@ -23,40 +19,6 @@
             console.log(`[TOAST-Fallback] ${src}: ${cls} → ${txt}`);
         };
     }
-
-    // ── Update check ──────────────────────────────────────────
-    function checkUpdate(setupOnly, name, urlUpdateLink, urlFetchLink) {
-        const isSetupPath = (window.location.pathname || '/').indexOf('/setup') >= 0;
-        fetch(urlFetchLink + '?t=' + Date.now(), { cache: 'no-store' })
-            .then(r => r.ok ? r.text() : null)
-            .then(txt => {
-                if (!txt) return;
-                const match = txt.match(/const\s+pluginVersion\s*=\s*['"]([^'"]+)['"]/);
-                if (!match) return;
-                const remoteVer = match[1];
-                if (remoteVer === pluginVersion) return;
-                sendToast('warning', name,
-                    `${t('plugin.updateAvailable')}: v${pluginVersion} -> v${remoteVer}. <a href="${urlUpdateLink}" target="_blank">${t('common.download')}</a>`);
-                if (!setupOnly || isSetupPath) {
-                    const settings = document.getElementById('plugin-settings');
-                    if (settings && !settings.innerHTML.includes(urlUpdateLink))
-                        settings.innerHTML += `<br><a href="${urlUpdateLink}" target="_blank">[${name}] ${t('common.update')}: ${pluginVersion} -> ${remoteVer}</a>`;
-                    const navIcon =
-                        document.querySelector('.wrapper-outer #navigation .sidenav-content .fa-puzzle-piece') ||
-                        document.querySelector('.wrapper-outer .sidenav-content') ||
-                        document.querySelector('.sidenav-content');
-                    const dotClass = name.replace(/\s+/g, '-') + '-update-dot';
-                    if (navIcon && !navIcon.querySelector('.' + dotClass)) {
-                        const dot = document.createElement('span');
-                        dot.className = dotClass;
-                        dot.style.cssText = 'display:block;width:12px;height:12px;border-radius:50%;background-color:#FE0830;margin-left:82px;margin-top:-12px;';
-                        navIcon.appendChild(dot);
-                    }
-                }
-            })
-            .catch(e => console.warn(`[${name}] Update check failed:`, e));
-    }
-    if (CHECK_FOR_UPDATES) checkUpdate(pluginSetupOnlyNotify, pluginName, pluginHomepageUrl, pluginUpdateUrl);
 
     // ── WebSocket URL ─────────────────────────────────────────
     const CU = new URL(window.location.href);
