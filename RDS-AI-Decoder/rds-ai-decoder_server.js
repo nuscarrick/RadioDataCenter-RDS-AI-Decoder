@@ -1,12 +1,12 @@
-///////////////////////////////////////////////////////////////
-//                                                           //
-//  RDS AI DECODER SERVER PLUGIN FOR FM-DX-WEBSERVER (V2.2a) //
-//                                                           //
-//  by Highpoint                last update: 2026-01-04      //
-//                                                           //
-//  https://github.com/Highpoint2000/RDS-AI-Decoder          //
-//                                                           //
-///////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////
+//  RDS AI DECODER SERVER PLUGIN FOR FM-DX-WEBSERVER (V1.1)       //
+//                                                                //
+//  Author: RadioDataCenter                                       //
+//  https://github.com/nuscarrick/RadioDataCenter-RDS-AI-Decoder  //
+//                                                                //
+//  Based on RDS AI Decoder V2.2a by Highpoint (GPL-3.0),         //
+//  https://github.com/Highpoint2000/RDS-AI-Decoder               //
+////////////////////////////////////////////////////////////////////
 
 'use strict';
 
@@ -18,10 +18,18 @@ const path       = require('path');
 const WebSocket  = require('ws');
 const pluginsApi = require('../../server/plugins_api');
 const { logInfo, logWarn, logError } = require('../../server/console');
+// Start-up secret for the internal /data_plugins socket. Only the FMSCAN core
+// (turkiye-commercial-1.0) has this helper; other cores don't check the secret.
+let internalHeaders = () => ({});
+try {
+    ({ internalHeaders } = require('../../server/helpers/internalAuth'));
+} catch (error) {
+    if (error.code !== 'MODULE_NOT_FOUND') throw error;
+}
 
 const pluginConfig = {
     name:         'RDS AI Decoder',
-    version:      '1.0',
+    version:      '1.1',
     frontEndPath: 'rds-ai-decoder.js',
 };
 module.exports = { pluginConfig };
@@ -156,7 +164,7 @@ function startGpsWsListener() {
             try { gpsWsClient.removeAllListeners(); gpsWsClient.terminate(); } catch(e) {}
             gpsWsClient = null;
         }
-        const ws = new WebSocket(wsUrl);
+        const ws = new WebSocket(wsUrl, { headers: internalHeaders('rds-ai-decoder') });
         gpsWsClient = ws;
         ws.on('open', () => { gpsWsConnected = true; });
         ws.on('message', (raw) => {
@@ -501,45 +509,37 @@ function decodeAFCode(code) {
 // ── RDS country / ECC lookup ──────────────────────────────────
 const RDS_COUNTRY = (() => {
     const T = {
-        0xE0: { 0x1:'DE', 0x2:'DZ', 0x3:'AD', 0x4:'IL', 0x5:'IT',
-                0x6:'BE', 0x7:'RU', 0x8:'PS', 0x9:'AL', 0xA:'AT',
-                0xB:'HU', 0xC:'MT', 0xD:'DE', 0xE:'GE', 0xF:'IT' },
-        0xE1: { 0x1:'GR', 0x2:'CY', 0x3:'SM', 0x4:'CH', 0x5:'JO',
-                0x6:'FI', 0x7:'LU', 0x8:'BG', 0x9:'DK', 0xA:'GI',
-                0xB:'IQ', 0xC:'GB', 0xD:'LY', 0xE:'RO', 0xF:'FR' },
-        0xE2: { 0x1:'MA', 0x2:'CZ', 0x3:'PL', 0x4:'VA', 0x5:'SK',
-                0x6:'SY', 0x7:'TN', 0x9:'LI', 0xA:'IS',
-                0xB:'MC', 0xC:'LT', 0xD:'RS', 0xE:'ES', 0xF:'NO' },
-        0xE3: { 0x1:'IE', 0x2:'TR', 0x3:'MK', 0x4:'TJ',
-                0x6:'SE', 0x7:'BY', 0x8:'MN', 0x9:'MD', 0xA:'EE',
-                0xB:'KG', 0xD:'UA', 0xF:'PT' },
-        0xE4: { 0x1:'NL', 0x2:'LV', 0x3:'LB', 0x4:'AZ', 0x5:'HR',
-                0x6:'KZ', 0x7:'SE', 0x8:'UZ', 0x9:'AM',
-                0xB:'BA', 0xC:'TM', 0xF:'SI' },
+        0xE0: { 0x1:'DE', 0x2:'DZ', 0x3:'AD', 0x4:'IL', 0x5:'IT', 0x6:'BE', 0x7:'RU', 0x8:'PS', 0x9:'AL', 0xA:'AT', 0xB:'HU', 0xC:'MT', 0xD:'DE', 0xF:'EG' },
+        0xE1: { 0x1:'GR', 0x2:'CY', 0x3:'SM', 0x4:'CH', 0x5:'JO', 0x6:'FI', 0x7:'LU', 0x8:'BG', 0x9:'DK', 0xA:'GI', 0xB:'IQ', 0xC:'GB', 0xD:'LY', 0xE:'RO', 0xF:'FR' },
+        0xE2: { 0x1:'MA', 0x2:'CZ', 0x3:'PL', 0x4:'VA', 0x5:'SK', 0x6:'SY', 0x7:'TN', 0x9:'LI', 0xA:'IS', 0xB:'MC', 0xC:'LT', 0xD:'RS', 0xE:'ES', 0xF:'NO' },
+        0xE3: { 0x1:'ME', 0x2:'IE', 0x3:'TR', 0x5:'TJ', 0x8:'NL', 0x9:'LV', 0xA:'LB', 0xB:'AZ', 0xC:'HR', 0xD:'KZ', 0xE:'SE', 0xF:'BY' },
+        0xE4: { 0x1:'MD', 0x2:'EE', 0x3:'MK', 0x6:'UA', 0x7:'XK', 0x8:'PT', 0x9:'SI', 0xA:'AM', 0xB:'UZ', 0xC:'GE', 0xE:'TM', 0xF:'BA' },
+        0xE5: { 0x3:'KG' },
     };
     const NAMES = {
-        'DE':'Germany',       'DZ':'Algeria',       'AD':'Andorra',
-        'IL':'Israel',        'IT':'Italy',          'BE':'Belgium',
-        'RU':'Russia',        'PS':'Palestine',      'AL':'Albania',
-        'AT':'Austria',       'HU':'Hungary',        'MT':'Malta',
-        'GE':'Georgia',       'GR':'Greece',         'CY':'Cyprus',
-        'SM':'San Marino',    'CH':'Switzerland',    'JO':'Jordan',
-        'FI':'Finland',       'LU':'Luxembourg',     'BG':'Bulgaria',
-        'DK':'Denmark',       'GI':'Gibraltar',      'IQ':'Iraq',
-        'GB':'United Kingdom','LY':'Libya',          'RO':'Romania',
-        'FR':'France',        'MA':'Morocco',        'CZ':'Czech Republic',
-        'PL':'Poland',        'VA':'Vatican',        'SK':'Slovakia',
-        'SY':'Syria',         'TN':'Tunisia',        'LI':'Liechtenstein',
-        'IS':'Iceland',       'MC':'Monaco',         'LT':'Lithuania',
-        'RS':'Serbia',        'ES':'Spain',          'NO':'Norway',
-        'IE':'Ireland',       'TR':'Turkey',         'MK':'North Macedonia',
-        'TJ':'Tajikistan',    'SE':'Sweden',         'BY':'Belarus',
-        'MN':'Mongolia',      'MD':'Moldova',        'EE':'Estonia',
-        'KG':'Kyrgyzstan',    'UA':'Ukraine',        'PT':'Portugal',
-        'NL':'Netherlands',   'LV':'Latvia',         'LB':'Lebanon',
-        'AZ':'Azerbaijan',    'HR':'Croatia',        'KZ':'Kazakhstan',
-        'UZ':'Uzbekistan',    'AM':'Armenia',        'BA':'Bosnia',
-        'TM':'Turkmenistan',  'SI':'Slovenia',
+        'DE':'Germany',         'DZ':'Algeria',         'AD':'Andorra',
+        'IL':'Israel',          'IT':'Italy',            'BE':'Belgium',
+        'RU':'Russia',          'PS':'Palestine',        'AL':'Albania',
+        'AT':'Austria',         'HU':'Hungary',          'MT':'Malta',
+        'EG':'Egypt',           'GR':'Greece',           'CY':'Cyprus',
+        'SM':'San Marino',      'CH':'Switzerland',      'JO':'Jordan',
+        'FI':'Finland',         'LU':'Luxembourg',       'BG':'Bulgaria',
+        'DK':'Denmark',         'GI':'Gibraltar',        'IQ':'Iraq',
+        'GB':'United Kingdom',  'LY':'Libya',            'RO':'Romania',
+        'FR':'France',          'MA':'Morocco',          'CZ':'Czech Republic',
+        'PL':'Poland',          'VA':'Vatican',          'SK':'Slovakia',
+        'SY':'Syria',           'TN':'Tunisia',          'LI':'Liechtenstein',
+        'IS':'Iceland',         'MC':'Monaco',           'LT':'Lithuania',
+        'RS':'Serbia',          'ES':'Spain',            'NO':'Norway',
+        'ME':'Montenegro',      'IE':'Ireland',          'TR':'Turkey',
+        'TJ':'Tajikistan',      'NL':'Netherlands',      'LV':'Latvia',
+        'LB':'Lebanon',         'AZ':'Azerbaijan',       'HR':'Croatia',
+        'KZ':'Kazakhstan',      'SE':'Sweden',           'BY':'Belarus',
+        'MD':'Moldova',         'EE':'Estonia',          'MK':'North Macedonia',
+        'UA':'Ukraine',         'PT':'Portugal',         'SI':'Slovenia',
+        'AM':'Armenia',         'UZ':'Uzbekistan',       'GE':'Georgia',
+        'TM':'Turkmenistan',    'BA':'Bosnia',           'KG':'Kyrgyzstan',
+        'XK':'Kosovo',
     };
     return { T, NAMES };
 })();
@@ -843,25 +843,12 @@ function loadDB() {
             const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
             if (!raw._meta || raw._meta.dbVersion !== DB_VERSION) {
                 logInfo(`[${PLUGIN_NAME}] Old DB structure – one-time wipe for schema update`);
-                let preservedFollowMode = false;
-                if (raw._meta && typeof raw._meta.rdsFollowMode === 'boolean')
-                    preservedFollowMode = raw._meta.rdsFollowMode;
-                rdsFollowMode     = preservedFollowMode;
-                nativeRDSDisabled = preservedFollowMode;
-                if (preservedFollowMode)
-                    logInfo(`[${PLUGIN_NAME}] RDS Follow state preserved across wipe: ON`);
-                db = { _meta: { rdsFollowMode: preservedFollowMode, dbVersion: DB_VERSION } };
+                db = { _meta: { rdsFollowMode: false, dbVersion: DB_VERSION } };
                 dbDirty = true;
                 saveDB();
                 return;
             }
-            if (raw._meta && typeof raw._meta === 'object') {
-                if (typeof raw._meta.rdsFollowMode === 'boolean') {
-                    rdsFollowMode     = raw._meta.rdsFollowMode;
-                    nativeRDSDisabled = rdsFollowMode;
-                    logInfo(`[${PLUGIN_NAME}] RDS Follow restored: ${rdsFollowMode ? 'ON' : 'OFF'}`);
-                }
-            }
+            // RDS Follow is a per-session listener setting (like cEQ/iMS): every start begins with it off.
             for (const [pi, entry] of Object.entries(raw)) {
                 if (pi === '_meta') continue;
                 if (isSpecialPI(pi)) { delete raw[pi]; continue; }
@@ -911,7 +898,7 @@ function saveDB() {
         const expireMs      = STATION_EXPIRE_DAYS * 86400000;
         const quickExpireMs = QUICK_EXPIRE_DAYS   * 86400000;
         const toSave        = {};
-        toSave._meta = { rdsFollowMode, savedAt: now, dbVersion: DB_VERSION };
+        toSave._meta = { rdsFollowMode: false, savedAt: now, dbVersion: DB_VERSION };
         for (const [pi, entry] of Object.entries(db)) {
             if (pi === '_meta') continue;
             if (isSpecialPI(pi)) continue;
@@ -1205,7 +1192,7 @@ function checkAndLockPS(pi) {
 
         if (!newPS && refMatchIsGood) {
             newPS = buildHybridPS(bestVariant);
-            lockReason = `FMDX match ${Math.round(bestScore * 100)}%`;
+            lockReason = `Reference match ${Math.round(bestScore * 100)}%`;
         }
 
         // ── Bug 2 fix: psVerifiedRaw auch bei refMatchIsGood setzen ──
@@ -1292,9 +1279,11 @@ let txUpdateTimer = null;
 function scheduleDataHandlerUpdate(pi) {
     if (!dataHandler || rdsFollowMode || !piConfirmed || psLocked) return;
     if (txUpdateTimer) clearTimeout(txUpdateTimer);
+    const scheduledFreq = currentState.freq;
     txUpdateTimer = setTimeout(() => {
         txUpdateTimer = null;
-        if (!piConfirmed) return;
+        if (!piConfirmed || currentState.freq !== scheduledFreq ||
+            dataHandler.dataToSend.freq !== scheduledFreq) return;
         const entry = db[pi];
         if (!entry) return;
         if (pi && pi !== '?' && pi !== '----') {
@@ -1345,11 +1334,6 @@ function clearRDSInDataHandler() {
     piConfirmCount = 0; piConfirmed = false; piPendingBroadcast = false;
     currentState.lastPrediction = null;
 	
-	if (currentState.freq) {
-        const freqFmt = parseFloat(currentState.freq).toFixed(3);
-        dataHandler.dataToSend.freq  = freqFmt;
-        dataHandler.initialData.freq = freqFmt;
-    }
 }
 
 function applyAFToDataHandler() {
@@ -1362,7 +1346,8 @@ function applyAFToDataHandler() {
 }
 
 function applyFollowToDataHandler() {
-    if (!dataHandler || !rdsFollowMode || !piConfirmed) return;
+    if (!dataHandler || !rdsFollowMode || !piConfirmed ||
+        dataHandler.dataToSend.freq !== currentState.freq) return;
     const pi    = currentState.pi;
     const entry = (!isSpecialPI(pi) && pi) ? db[pi] : null;
     const ref   = findRefEntry(pi);
@@ -2118,14 +2103,19 @@ function stripRDSLines(data) { // eslint-disable-line no-unused-vars
     return data.split('\n').filter(l => !l.startsWith('R')).join('\n');
 }
 
-function interceptLines(data) {
+function interceptLines(data, rdsWss) {
     for (const line of data.split('\n')) {
         const l = line.trim();
         if (l.startsWith('P') && l.length >= 5) {
             legacyPiCache = l.slice(1).trim();
         } else if (l.startsWith('T') && l.length >= 2) {
             const freq = (parseFloat(l.slice(1)) / 1000).toFixed(3);
+            if (freq === 'NaN') continue;
             if (freq !== currentState.freq) {
+                // The plugin intercepts T before core handleData sees it. Clear the
+                // native parser and shared RDS state before the new frequency is
+                // adopted, including when the core later treats T as an ACK.
+                dataHandler?.transitionFrequency(freq, rdsWss);
                 currentState.freq  = freq;
                 currentFreq        = freq;
                 currentState.pi    = null;
@@ -2148,6 +2138,7 @@ function interceptLines(data) {
                 currentState.freqRefs = getFreqRefs(freq);
                 currentState.lastPrediction = null;
                 if (_aiTimer) { clearTimeout(_aiTimer); _aiTimer = null; }
+                if (txUpdateTimer) { clearTimeout(txUpdateTimer); txUpdateTimer = null; }
                 legacyPiCache = null;
                 clearRDSInDataHandler();
 
@@ -2194,7 +2185,7 @@ function hookDataHandler(dh) {
     dh.handleData = function(wss, receivedData, rdsWss) {
         if (!pluginsMainWss && wss) pluginsMainWss = wss;
 
-        interceptLines(receivedData);
+        interceptLines(receivedData, rdsWss);
 
         if (aiExclusiveMode) return;
 
@@ -2268,17 +2259,32 @@ function handlePluginMessage(ws, raw) {
         return;
     }
     if (msg.type === 'rdsm_set_rds_follow') {
-        const next = !!msg.enabled;
-        if (next !== rdsFollowMode) {
-            rdsFollowMode     = next;
-            nativeRDSDisabled = next;
-            dbDirty = true;
-            logInfo(`[${PLUGIN_NAME}] RDS Follow ${next ? 'ENABLED' : 'DISABLED'}`);
-            if (!next) clearRDSInDataHandler();
-            else if (piConfirmed) applyFollowToDataHandler();
-        }
-        broadcast({ type: 'rdsm_rds_follow_state', enabled: rdsFollowMode });
+        setRdsFollow(!!msg.enabled, ws);
         return;
+    }
+}
+
+// RDS Follow is a listener setting for one session, like cEQ/iMS: any listener can switch it, and it
+// goes back to off when the socket of the listener who switched it on closes (page reload, tab closed,
+// session time over) or when the server starts. It is not stored in the AI memory file.
+let rdsFollowOwner = null;
+
+function setRdsFollow(next, ownerWs) {
+    if (next !== rdsFollowMode) {
+        rdsFollowMode     = next;
+        nativeRDSDisabled = next;
+        logInfo(`[${PLUGIN_NAME}] RDS Follow ${next ? 'ENABLED' : 'DISABLED'}`);
+        if (!next) clearRDSInDataHandler();
+        else if (piConfirmed) applyFollowToDataHandler();
+    }
+    rdsFollowOwner = next ? ownerWs || null : null;
+    broadcast({ type: 'rdsm_rds_follow_state', enabled: rdsFollowMode });
+}
+
+function onPluginSocketClosed(ws) {
+    if (rdsFollowMode && rdsFollowOwner === ws) {
+        logInfo(`[${PLUGIN_NAME}] RDS Follow back to off: the listener who switched it on left`);
+        setRdsFollow(false, null);
     }
 }
 
@@ -2324,6 +2330,7 @@ function init() {
     if (pluginsWss) {
         pluginsWss.on('connection', (ws) => {
             ws.on('message', (raw) => handlePluginMessage(ws, raw));
+            ws.on('close', () => onPluginSocketClosed(ws));
         });
     }
 

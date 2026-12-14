@@ -1,4 +1,15 @@
 # RDS AI Decoder
+
+> **RadioDataCenter version 1.1** for FMSCAN tuners, based on RDS AI Decoder V2.2a by Highpoint (GPL-3.0).
+>
+> - Texts come from the tuner's locale files (`RDS-AI-Decoder/locales/en.json`, `tr.json`).
+> - **RDS Follow is a listener setting for one session**, like cEQ/iMS: every listener can switch it in the panel. It goes back to off when that listener's page closes or reloads, when the session ends, and when the server starts. It is not kept in `rdsm_memory.json` any more (the notes about Follow Mode below no longer apply).
+> - ECC country table from Highpoint's v2.4b (Turkey with ECC E3 was shown as North Macedonia).
+> - The server part opens the tuner's internal `/data_plugins` socket with the tuner's start-up secret when the core has `server/helpers/internalAuth.js` (FMSCAN core); other cores work without it.
+> - No GitHub update check and no link to the fmdx.org manual: the page talks only to its own tuner.
+> - The server part still downloads the transmitter list from `maps.fmdx.org` around the tuner's position (every 6 h, cached in `rdsm_fmdx_cache.json`).
+>
+> The original description follows.
 An intelligent RDS decoder plugin for fm-dx-webserver that reconstructs RDS data from weak or error-prone signals using weighted voting, confidence tracking and live fmdx.org reference data.
 <img width="1650" height="852" alt="grafik" src="https://github.com/user-attachments/assets/0358e789-5dbb-4113-a694-f1ea33adfd56" />
 

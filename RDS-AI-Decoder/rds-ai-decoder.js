@@ -1,62 +1,23 @@
-///////////////////////////////////////////////////////////////
-//                                                           //
-//  RDS AI DECODER CLIENT PLUGIN FOR FM-DX-WEBSERVER (V2.2a) //
-//                                                           //
-//  by Highpoint                last update: 2026-04-01      //
-//                                                           //
-//  https://github.com/Highpoint2000/RDS-AI-Decoder          //
-//                                                           //
-///////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////
+//  RDS AI DECODER CLIENT PLUGIN FOR FM-DX-WEBSERVER (V1.1)       //
+//                                                                //
+//  Author: RadioDataCenter                                       //
+//  https://github.com/nuscarrick/RadioDataCenter-RDS-AI-Decoder  //
+//                                                                //
+//  Based on RDS AI Decoder V2.2a by Highpoint (GPL-3.0),         //
+//  https://github.com/Highpoint2000/RDS-AI-Decoder               //
+////////////////////////////////////////////////////////////////////
 
 (() => {
 
-    const pluginVersion         = '1.0';
+    const pluginVersion         = '1.1';
     const pluginName            = t('plugin.rdsAiDecoder');
-    const pluginHomepageUrl     = 'https://github.com/nuscarrick/RadioDataCenter-RDS-AI-Decoder/releases';
-    const pluginUpdateUrl       = 'https://raw.githubusercontent.com/nuscarrick/RadioDataCenter-RDS-AI-Decoder/main/RDS-AI-Decoder/rds-ai-decoder.js';
-    const pluginSetupOnlyNotify = false;
-    const CHECK_FOR_UPDATES     = false;
-    const pluginManualUrl       = 'https://highpoint.fmdx.org/manuals/RDS-AI-Decoder-Documentation-v2.2a.html';
 
     if (typeof sendToast !== 'function') {
         window.sendToast = function(cls, src, txt) {
             console.log(`[TOAST-Fallback] ${src}: ${cls} → ${txt}`);
         };
     }
-
-    // ── Update check ──────────────────────────────────────────
-    function checkUpdate(setupOnly, name, urlUpdateLink, urlFetchLink) {
-        const isSetupPath = (window.location.pathname || '/').indexOf('/setup') >= 0;
-        fetch(urlFetchLink + '?t=' + Date.now(), { cache: 'no-store' })
-            .then(r => r.ok ? r.text() : null)
-            .then(txt => {
-                if (!txt) return;
-                const match = txt.match(/const\s+pluginVersion\s*=\s*['"]([^'"]+)['"]/);
-                if (!match) return;
-                const remoteVer = match[1];
-                if (remoteVer === pluginVersion) return;
-                sendToast('warning', name,
-                    `${t('plugin.updateAvailable')}: v${pluginVersion} -> v${remoteVer}. <a href="${urlUpdateLink}" target="_blank">${t('common.download')}</a>`);
-                if (!setupOnly || isSetupPath) {
-                    const settings = document.getElementById('plugin-settings');
-                    if (settings && !settings.innerHTML.includes(urlUpdateLink))
-                        settings.innerHTML += `<br><a href="${urlUpdateLink}" target="_blank">[${name}] ${t('common.update')}: ${pluginVersion} -> ${remoteVer}</a>`;
-                    const navIcon =
-                        document.querySelector('.wrapper-outer #navigation .sidenav-content .fa-puzzle-piece') ||
-                        document.querySelector('.wrapper-outer .sidenav-content') ||
-                        document.querySelector('.sidenav-content');
-                    const dotClass = name.replace(/\s+/g, '-') + '-update-dot';
-                    if (navIcon && !navIcon.querySelector('.' + dotClass)) {
-                        const dot = document.createElement('span');
-                        dot.className = dotClass;
-                        dot.style.cssText = 'display:block;width:12px;height:12px;border-radius:50%;background-color:#FE0830;margin-left:82px;margin-top:-12px;';
-                        navIcon.appendChild(dot);
-                    }
-                }
-            })
-            .catch(e => console.warn(`[${name}] Update check failed:`, e));
-    }
-    if (CHECK_FOR_UPDATES) checkUpdate(pluginSetupOnlyNotify, pluginName, pluginHomepageUrl, pluginUpdateUrl);
 
     // ── WebSocket URL ─────────────────────────────────────────
     const CU = new URL(window.location.href);
@@ -780,15 +741,24 @@
             `bigram:${bigN}  🌐:${refM}  🔶:${refS}  ✅:${vN}`);
     }
 
+    // The server sends the lock reason in English; shown in the page language.
+    function lockReasonText(reason) {
+        const ref = /^Reference match (\d+)%$/.exec(reason);
+        if (ref) return t('plugin.rdsAiDecoderPlugin.lockReasonReference').replace('{pct}', ref[1]);
+        if (reason === 'DB verified string') return t('plugin.rdsAiDecoderPlugin.lockReasonMemory');
+        if (reason === 'Raw RDS fully verified') return t('plugin.rdsAiDecoderPlugin.lockReasonRaw');
+        return reason;
+    }
+
     // ── Render Provisional → Locked status ────────────────────
     function renderStatus() {
         const el = document.getElementById('rdsm-status');
         if (!el) return;
 
         if (st.psLocked) {
-            const reason = st.psLockReason ? ` - ${st.psLockReason}` : '';
+            const reason = st.psLockReason ? ` - ${lockReasonText(st.psLockReason)}` : '';
             el.innerHTML = `
-                <span class="rf on" style="background:#1b3b2a;color:#44ff88;border:1px solid #44ff88;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.LOCKED')}</span>
+                <span class="rf on" style="background:#1b3b2a;color:#44ff88;border:1px solid #44ff88;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.locked')}</span>
                 <span style="color:#777;font-size:11px;">${reason}</span>`;
             return;
         }
@@ -797,11 +767,11 @@
         if (st.psProvisional && confPct >= 55) {
             const stableS = (st.psStableMs || 0) / 1000;
             el.innerHTML = `
-                <span class="rf on" style="background:#2a2331;color:#c8a020;border:1px solid #c8a020;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.PROVISIONAL')}</span>
+                <span class="rf on" style="background:#2a2331;color:#c8a020;border:1px solid #c8a020;padding:3px 7px;line-height:1.6;">${t('plugin.rdsAiDecoderPlugin.provisional')}</span>
                 <span style="color:#888;font-size:11px;">${confPct}% · ${t('plugin.rdsAiDecoderPlugin.stable')} ${stableS.toFixed(1)}s</span>`;
         } else {
             el.innerHTML = `
-                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.WAIT')}</span>
+                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.wait')}</span>
                 <span style="color:#555;font-size:11px;">${t('plugin.rdsAiDecoderPlugin.collecting')}…</span>`;
         }
     }
@@ -811,13 +781,10 @@
         const panelBtn = document.getElementById('rdsm-follow-btn');
         if (panelBtn) {
             panelBtn.classList.toggle('on', st.rdsFollow);
-            panelBtn.title = !isAdmin
-                ? t('plugin.rdsAiDecoderPlugin.adminLoginRequired')
-                : st.rdsFollow
-                    ? t('plugin.rdsAiDecoderPlugin.rdsFollowActive')
-                    : t('plugin.rdsAiDecoderPlugin.rdsFollowInactive');
-            panelBtn.style.opacity = isAdmin ? '' : '0.5';
-            panelBtn.style.cursor  = isAdmin ? 'pointer' : 'not-allowed';
+            panelBtn.title = st.rdsFollow
+                ? t('plugin.rdsAiDecoderPlugin.rdsFollowActive')
+                : t('plugin.rdsAiDecoderPlugin.rdsFollowInactive');
+            panelBtn.style.cursor  = 'pointer';
         }
         const navBtn = document.getElementById('rdsm-btn');
         if (navBtn) {
@@ -827,11 +794,8 @@
     }
 
     function toggleRdsFollow() {
-        checkAdminMode();
-        if (!isAdmin) {
-            sendToast('warning', pluginName, t('plugin.rdsAiDecoderPlugin.adminLoginRequired'));
-            return;
-        }
+        // A listener setting for this session (like cEQ/iMS): the server switches it back off
+        // when this page's socket closes.
         const next = !st.rdsFollow;
         if (ws && ws.readyState === WebSocket.OPEN)
             ws.send(JSON.stringify({ type:'rdsm_set_rds_follow', enabled:next }));
@@ -949,9 +913,6 @@
         #rdsm-close{background:none;border:none;color:#fff;font-size:16px;cursor:pointer;
             opacity:.8;font-family:"Titillium Web",Calibri,sans-serif;}
         #rdsm-close:hover{opacity:1;}
-        #rdsm-manual-link{background:none;border:none;color:#fff;font-size:16px;cursor:pointer;
-            opacity:.8;font-family:"Titillium Web",Calibri,sans-serif;}
-        #rdsm-manual-link:hover{opacity:1;}
         #rdsm-body{padding:11px 14px;}
         .rr{display:flex;align-items:center;margin-bottom:8px;gap:8px;}
         .rl{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
@@ -1066,19 +1027,15 @@
             <span class="rdsm-ht">${pluginName}</span>
             <span style="display:flex;align-items:center;gap:5px">
               <span id="rdsm-dot" title="${t('plugin.rdsAiDecoderPlugin.connectionStatus')}"></span>
-              <a id="rdsm-manual-link"
-                href="${pluginManualUrl}"
-                target="_blank"
-                title="${t('plugin.rdsAiDecoderPlugin.openManual')}">?</a>
               <button id="rdsm-close">✕</button>
             </span>
           </div>
           <div id="rdsm-body">
             <div class="rr">
-              <span class="rl">Freq</span>
+              <span class="rl">${t('plugin.rdsAiDecoderPlugin.frequency')}</span>
               <span class="rv">
                 <span id="rdsm-freq">-</span>
-                <span id="rdsm-stats-btn"><span id="rdsm-stats-arrow">▶</span> ${t('plugin.rdsAiDecoderPlugin.STATISTICS')}</span>
+                <span id="rdsm-stats-btn"><span id="rdsm-stats-arrow">▶</span> ${t('plugin.rdsAiDecoderPlugin.statistics')}</span>
               </span>
             </div>
             <div class="rr">
@@ -1088,7 +1045,7 @@
             <div class="rr">
               <span class="rl">${t('plugin.rdsAiDecoderPlugin.status')}</span>
               <span class="rv" id="rdsm-status">
-                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.WAIT')}</span>
+                <span class="rf" style="border:1px solid #2a2a2a;">${t('plugin.rdsAiDecoderPlugin.wait')}</span>
                 <span style="color:#555;font-size:11px;">${t('plugin.rdsAiDecoderPlugin.collecting')}…</span>
               </span>
             </div>
@@ -1161,7 +1118,7 @@
           </div>
         </div>
         <div id="rdsm-stats-pan">
-            <div class="ai-stats-title">${t('plugin.rdsAiDecoderPlugin.STATISTICS')}</div>
+            <div class="ai-stats-title">${t('plugin.rdsAiDecoderPlugin.statistics')}</div>
             <div class="ai-stats-r">${t('plugin.rdsAiDecoderPlugin.aiConnection')}: <span id="ai-active">⏳</span></div>
             <div class="ai-stats-r">${t('plugin.rdsAiDecoderPlugin.currentPI')}: <span id="ai-cur-pi">-</span></div>
             <div class="ai-stats-r">${t('plugin.rdsAiDecoderPlugin.psType')}: <span id="ai-dynamic">-</span></div>
@@ -1205,7 +1162,7 @@
     function makeDrag(el, h) {
         let sx, sy, sl, st2, dr = false;
         h.addEventListener('mousedown', e => {
-            if (e.target.id === 'rdsm-close' || e.target.id === 'rdsm-manual-link') return;
+            if (e.target.id === 'rdsm-close') return;
             dr = true; el.classList.add('drag');
             sx = e.clientX; sy = e.clientY;
             const r = el.getBoundingClientRect(); sl = r.left; st2 = r.top;
@@ -1296,14 +1253,6 @@
         if (e) { e.style.background = ok ? '#44ff88' : '#ff4444'; e.className = ok ? 'ok' : ''; }
     };
     const setFlag = (id, on) => { const e = document.getElementById(id); if (e) e.className = 'rf' + (on ? ' on' : ''); };
-
-    // ── Admin detection ───────────────────────────────────────
-    let isAdmin = false;
-    function checkAdminMode() {
-        const bodyText = document.body.textContent || document.body.innerText;
-        isAdmin = bodyText.includes(t('plugin.rdsAiDecoderPlugin.loggedInAsAdministrator'));
-    }
-    checkAdminMode();
 
     // ── Entry point ───────────────────────────────────────────
     function init() {
